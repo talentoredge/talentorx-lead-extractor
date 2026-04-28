@@ -1,0 +1,3355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Talentorx Lead Extractor - LinkedIn Comment Lead Extractor</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #060c1b;
+      --bg-soft: #0f172f;
+      --card: #111c3a;
+      --card-alt: #19264d;
+      --line: #2b3a6d;
+      --text: #f5f8ff;
+      --muted: #9eb0d8;
+      --primary: #2e79ff;
+      --primary-strong: #1d5fd6;
+      --success: #2eb875;
+      --warn: #ef8b34;
+      --danger: #ff5f6d;
+      --gray: #7f8cab;
+      --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Inter", sans-serif;
+      background:
+        radial-gradient(circle at 10% 15%, rgba(46, 121, 255, 0.18), transparent 34%),
+        radial-gradient(circle at 84% 10%, rgba(32, 188, 214, 0.16), transparent 32%),
+        linear-gradient(160deg, #040914 0%, #091327 55%, #0a1735 100%);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app-shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px 16px 28px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(20, 34, 72, 0.9), rgba(10, 18, 39, 0.88));
+      border: 1px solid rgba(62, 89, 156, 0.55);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.4rem, 3vw, 1.9rem);
+      letter-spacing: 0.3px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(46, 121, 255, 0.24);
+      transform: rotate(18deg);
+      border-color: rgba(46, 121, 255, 0.7);
+    }
+
+    .layout {
+      margin-top: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(18, 29, 60, 0.95), rgba(12, 20, 42, 0.95));
+      border: 1px solid rgba(54, 76, 134, 0.55);
+      box-shadow: var(--shadow);
+    }
+
+    .input-card {
+      padding: 16px;
+    }
+
+    .input-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(4, 9, 24, 0.7);
+      color: var(--text);
+      padding: 14px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    textarea:focus {
+      border-color: rgba(46, 121, 255, 0.8);
+      box-shadow: 0 0 0 3px rgba(46, 121, 255, 0.18);
+    }
+
+    .history-wrap {
+      margin-top: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .history-item {
+      border: 1px dashed rgba(130, 155, 214, 0.45);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      border-radius: 999px;
+      font-size: 0.76rem;
+      max-width: 100%;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item:hover {
+      background: rgba(46, 121, 255, 0.18);
+      border-color: rgba(46, 121, 255, 0.65);
+    }
+
+    .input-actions {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      padding: 11px 20px;
+      background: linear-gradient(120deg, var(--primary), #4a91ff);
+      color: white;
+      font-size: 0.96rem;
+      box-shadow: 0 8px 22px rgba(46, 121, 255, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: linear-gradient(120deg, var(--primary-strong), #2d77ef);
+    }
+
+    .btn-secondary {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: rgba(46, 121, 255, 0.55);
+      background: rgba(46, 121, 255, 0.18);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .stats-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      padding: 12px;
+    }
+
+    .stat-item {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(115, 140, 198, 0.4);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .stat-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 3px;
+    }
+
+    .stat-item strong {
+      font-size: 1.15rem;
+      letter-spacing: 0.25px;
+    }
+
+    .table-card {
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .lead-count {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(86, 118, 190, 0.6);
+      background: rgba(46, 121, 255, 0.16);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #dce8ff;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(85, 107, 162, 0.5);
+      background: rgba(9, 14, 29, 0.72);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1450px;
+    }
+
+    thead {
+      background: rgba(22, 39, 82, 0.95);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid rgba(71, 95, 152, 0.45);
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 0.86rem;
+    }
+
+    th {
+      color: #dce8ff;
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.25px;
+      text-transform: uppercase;
+    }
+
+    td {
+      color: #f2f6ff;
+    }
+
+    .context-cell {
+      max-width: 340px;
+      line-height: 1.38;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      max-height: 2.85em;
+      color: #e9f0ff;
+    }
+
+    .cell-compact {
+      max-width: 240px;
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      max-height: 2.8em;
+    }
+
+    .cell-compact.narrow {
+      max-width: 165px;
+    }
+
+    .cell-compact.wide {
+      max-width: 300px;
+    }
+
+    tbody tr {
+      transition: background 0.2s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .row-animate {
+      animation: rowIn 0.4s ease both;
+    }
+
+    @keyframes rowIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .badge.hr {
+      color: #d7e7ff;
+      background: rgba(52, 117, 235, 0.3);
+      border: 1px solid rgba(98, 150, 245, 0.5);
+    }
+
+    .badge.tpo {
+      color: #d8ffe9;
+      background: rgba(46, 184, 117, 0.26);
+      border: 1px solid rgba(67, 205, 137, 0.55);
+    }
+
+    .badge.agency {
+      color: #fff0df;
+      background: rgba(239, 139, 52, 0.27);
+      border: 1px solid rgba(246, 165, 89, 0.56);
+    }
+
+    .badge.other {
+      color: #f1f4ff;
+      background: rgba(127, 140, 171, 0.3);
+      border: 1px solid rgba(151, 162, 188, 0.5);
+    }
+
+    .row-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      border-radius: 8px;
+      font-size: 0.75rem;
+      padding: 5px 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(120, 140, 190, 0.5);
+      color: #f4f7ff;
+    }
+
+    .btn-mini:hover {
+      background: rgba(46, 121, 255, 0.2);
+      border-color: rgba(96, 145, 240, 0.8);
+    }
+
+    .btn-mini.danger {
+      background: rgba(255, 95, 109, 0.13);
+      border-color: rgba(255, 122, 133, 0.55);
+    }
+
+    .btn-mini.danger:hover {
+      background: rgba(255, 95, 109, 0.28);
+    }
+
+    .inline-input,
+    .inline-select,
+    .inline-textarea {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid rgba(114, 145, 207, 0.62);
+      background: rgba(7, 12, 26, 0.88);
+      color: var(--text);
+      font-size: 0.82rem;
+      padding: 6px;
+      outline: none;
+    }
+
+    .inline-textarea {
+      min-height: 52px;
+      resize: vertical;
+    }
+
+    .status-box {
+      display: none;
+      margin-top: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(140, 162, 215, 0.5);
+      background: rgba(5, 10, 22, 0.62);
+      color: #e8efff;
+      padding: 12px;
+      font-size: 0.88rem;
+    }
+
+    .status-box.show {
+      display: block;
+    }
+
+    .status-box.error {
+      border-color: rgba(255, 103, 118, 0.5);
+      background: rgba(39, 9, 14, 0.52);
+    }
+
+    .status-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 7, 20, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .overlay.show {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .loader-card {
+      border-radius: 14px;
+      background: linear-gradient(135deg, #132349, #0f1933);
+      border: 1px solid rgba(80, 111, 180, 0.65);
+      padding: 20px 26px;
+      color: #e8efff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #7aa9ff;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 10px;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 8, 19, 0.55);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease;
+      z-index: 90;
+    }
+
+    .drawer-backdrop.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .settings-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(390px, 92vw);
+      background: linear-gradient(165deg, #0e1a3a, #0a1228);
+      border-left: 1px solid rgba(86, 115, 186, 0.65);
+      transform: translateX(100%);
+      transition: transform 0.28s ease;
+      z-index: 110;
+      box-shadow: -10px 0 36px rgba(0, 0, 0, 0.42);
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .settings-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 16px;
+      border-bottom: 1px solid rgba(82, 108, 177, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-head h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .drawer-body {
+      padding: 16px;
+      overflow: auto;
+      display: grid;
+      gap: 12px;
+      align-content: flex-start;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .password-wrap {
+      display: flex;
+      gap: 8px;
+    }
+
+    .password-wrap input {
+      flex: 1;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(106, 134, 201, 0.55);
+      background: rgba(4, 8, 20, 0.82);
+      color: var(--text);
+      padding: 10px;
+      outline: none;
+    }
+
+    .hint {
+      margin: 0;
+      color: #c8d8ff;
+      font-size: 0.82rem;
+      border: 1px solid rgba(102, 130, 190, 0.42);
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(6, 14, 34, 0.58);
+    }
+
+    .hint a {
+      color: #91beff;
+    }
+
+    .toasts {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      display: grid;
+      gap: 8px;
+      z-index: 160;
+      width: min(340px, 90vw);
+    }
+
+    .toast {
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid rgba(122, 151, 216, 0.5);
+      background: rgba(10, 20, 46, 0.9);
+      color: #eaf1ff;
+      font-size: 0.84rem;
+      box-shadow: var(--shadow);
+      animation: toastIn 0.2s ease;
+    }
+
+    .toast.success {
+      border-color: rgba(62, 206, 137, 0.6);
+    }
+
+    .toast.error {
+      border-color: rgba(255, 120, 130, 0.6);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 12px 10px 18px;
+      }
+
+      .topbar,
+      .input-card,
+      .table-card {
+        border-radius: 14px;
+      }
+
+      textarea {
+        min-height: 180px;
+      }
+
+      .actions-bar {
+        align-items: flex-start;
+      }
+
+      .action-buttons {
+        width: 100%;
+      }
+
+      .action-buttons button {
+        flex: 1 1 calc(50% - 6px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Talentorx Lead Extractor</h1>
+        <p>AI-powered LinkedIn comment lead extraction for fast CRM enrichment</p>
+      </div>
+      <button id="openSettingsBtn" class="icon-btn" title="Settings" aria-label="Open settings">&#9881;</button>
+    </header>
+
+    <main class="layout">
+      <section class="card input-card">
+        <label for="commentsInput" class="input-label">Paste raw copied LinkedIn comments text</label>
+        <textarea id="commentsInput" placeholder="Paste LinkedIn comments here..."></textarea>
+
+        <div class="history-wrap">
+          <div class="history-head">
+            <span>Recent pastes (last 3)</span>
+            <small id="historyHint"></small>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+
+        <div class="input-actions">
+          <button id="extractBtn" class="btn-primary">Extract Leads</button>
+          <button id="copyTableBtn" class="btn-secondary" disabled>Copy as Table</button>
+        </div>
+
+        <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card stats-grid">
+        <article class="stat-item">
+          <span>Total Extracted</span>
+          <strong id="statTotal">0</strong>
+        </article>
+        <article class="stat-item">
+          <span>HR Contacts</span>
+          <strong id="statHr">0</strong>
+        </article>
+        <article class="stat-item">
+          <span>TPO Contacts</span>
+          <strong id="statTpo">0</strong>
+        </article>
+        <article class="stat-item">
+          <span>Agencies</span>
+          <strong id="statAgency">0</strong>
+        </article>
+      </section>
+
+      <section class="card table-card">
+        <div class="actions-bar">
+          <div class="action-buttons">
+            <button id="exportSelectedBtn" class="btn-secondary" disabled>Export Selected to Excel</button>
+            <button id="exportAllExcelBtn" class="btn-secondary" disabled>Export All to Excel</button>
+            <button id="exportAllCsvBtn" class="btn-secondary" disabled>Export All to CSV</button>
+            <button id="clearAllBtn" class="btn-secondary" disabled>Clear All</button>
+          </div>
+          <span id="leadCountBadge" class="lead-count">0 Leads</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input id="selectAllCheckbox" type="checkbox" aria-label="Select all rows" /></th>
+                <th>S.No</th>
+                <th>Lead Name</th>
+                <th>Contact Person</th>
+                <th>Designation</th>
+                <th>Company / Organization</th>
+                <th>Email</th>
+                <th>Phone Number</th>
+                <th>Lead Type</th>
+                <th>Location</th>
+                <th>Context</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="leadsTableBody">
+              <tr><td colspan="12" class="empty-row">No leads yet. Paste comments and click "Extract Leads".</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="loadingOverlay" class="overlay" aria-hidden="true">
+    <div class="loader-card">
+      <div class="spinner"></div>
+      <div id="loadingText">Gemini is extracting leads...</div>
+    </div>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+  <aside id="settingsDrawer" class="settings-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>Settings</h2>
+      <button id="closeSettingsBtn" class="icon-btn" aria-label="Close settings">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div class="field">
+        <label for="apiKeyInput">Gemini API Key</label>
+        <div class="password-wrap">
+          <input id="apiKeyInput" type="password" placeholder="Paste your Gemini API key" autocomplete="off" />
+          <button id="toggleKeyBtn" class="btn-secondary" type="button">Show</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="saveKeyBtn" class="btn-primary" type="button">Save Key</button>
+        <button id="testApiBtn" class="btn-secondary" type="button">Test API Connection</button>
+      </div>
+
+      <p class="hint">
+        Get a free Gemini API key from
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a>.
+        Create a key, paste it here, and save. Your key is stored only in your browser (localStorage).
+      </p>
+
+      <div id="settingsStatus" class="status-box"></div>
+    </div>
+  </aside>
+
+  <div id="toastContainer" class="toasts" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        apiKey: "leadextractpro_gemini_api_key",
+        history: "leadextractpro_paste_history_v1"
+      };
+
+      const MODEL_CANDIDATES = [
+        "gemini-1.5-flash",
+        "gemini-1.5-flash-001",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-flash-latest"
+      ];
+      const SYSTEM_PROMPT =
+        "You are a lead extraction assistant for Talentorx. Extract structured lead records from LinkedIn comments text." +
+        " Do NOT return every name mention. Return only actionable lead rows where contact channel exists." +
+        " Include a row ONLY if it has at least one valid direct contact channel: email OR phone OR both." +
+        " If a person has no email and no phone, do not include them." +
+        " Never invent or guess spellings, emails, phone digits, punctuation, or associations." +
+        " Copy names, company, email, and phone exactly as written in source text." +
+        " Important for bulk comments: map contact only to the person/org that appears in same line/nearby context." +
+        " If mapping is ambiguous, exclude that row." +
+        " Do not treat greetings/sign-offs like 'Hi', 'Thanks', 'Regards', 'Greetings' as person name or company." +
+        " If a field is unclear in source, keep that field as an empty string." +
+        " Return ONLY raw valid JSON array (no markdown, no explanation) in this exact format: " +
+        "[{leadName, contactPersonName, designation, companyOrOrganization, email, phoneNumber, leadType, location, linkedinClue, context, sourceEvidence}]. " +
+        "Context must be one concise professional purpose statement (max 18 words), not a paragraph. " +
+        "Lead type rules: HR Contact for HR/Talent/Recruitment profiles; TPO Contact for college/university placement contacts; " +
+        "Placement Agency for staffing/recruitment agencies; Other when unclear.";
+
+      const LEAD_TYPE = {
+        HR: "HR Contact",
+        TPO: "TPO Contact",
+        AGENCY: "Placement Agency",
+        OTHER: "Other"
+      };
+
+      const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
+      const E164_REGEX = /^\+[1-9]\d{7,14}$/;
+      const PHONE_GLOBAL_REGEX = /(?:\+?\d[\d().\-\s]{7,20}\d)/g;
+      const GENERIC_NAME_LINE_REGEX =
+        /\b(thanks|regards|greetings|dear|hello|hi|kindly|please|share details|connect|notification|messaging|home|network|jobs|profile|compose message|view profile|proud dad)\b/i;
+      const GENERIC_COMPANY_LINE_REGEX =
+        /\b(thanks|regards|greetings|dear|hello|hi|kindly|please|message|notification|profile|compose message|view profile)\b/i;
+      const GEMINI_REQUEST_TIMEOUT_MS = 30000;
+      const GEMINI_MAX_INPUT_CHARS = 50000;
+      const EXTRACTION_CHUNK_CHARS = 12000;
+      const EXTRACTION_MAX_CHUNKS = 12;
+
+      const state = {
+        leads: [],
+        selectedIds: new Set(),
+        editingId: null,
+        lastRawInput: "",
+        lastModelUsed: ""
+      };
+
+      const el = {
+        commentsInput: document.getElementById("commentsInput"),
+        extractBtn: document.getElementById("extractBtn"),
+        copyTableBtn: document.getElementById("copyTableBtn"),
+        historyList: document.getElementById("historyList"),
+        historyHint: document.getElementById("historyHint"),
+        statusBox: document.getElementById("statusBox"),
+        statTotal: document.getElementById("statTotal"),
+        statHr: document.getElementById("statHr"),
+        statTpo: document.getElementById("statTpo"),
+        statAgency: document.getElementById("statAgency"),
+        leadCountBadge: document.getElementById("leadCountBadge"),
+        tableBody: document.getElementById("leadsTableBody"),
+        selectAllCheckbox: document.getElementById("selectAllCheckbox"),
+        exportSelectedBtn: document.getElementById("exportSelectedBtn"),
+        exportAllExcelBtn: document.getElementById("exportAllExcelBtn"),
+        exportAllCsvBtn: document.getElementById("exportAllCsvBtn"),
+        clearAllBtn: document.getElementById("clearAllBtn"),
+        loadingOverlay: document.getElementById("loadingOverlay"),
+        loadingText: document.getElementById("loadingText"),
+        openSettingsBtn: document.getElementById("openSettingsBtn"),
+        closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+        settingsDrawer: document.getElementById("settingsDrawer"),
+        drawerBackdrop: document.getElementById("drawerBackdrop"),
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        toggleKeyBtn: document.getElementById("toggleKeyBtn"),
+        saveKeyBtn: document.getElementById("saveKeyBtn"),
+        testApiBtn: document.getElementById("testApiBtn"),
+        settingsStatus: document.getElementById("settingsStatus"),
+        toastContainer: document.getElementById("toastContainer")
+      };
+
+      function init() {
+        const key = getSavedApiKey();
+        if (key) {
+          el.apiKeyInput.value = key;
+        }
+
+        bindEvents();
+        renderHistory();
+        renderTable();
+        updateStatsAndActions();
+      }
+
+      function bindEvents() {
+        el.openSettingsBtn.addEventListener("click", openSettings);
+        el.closeSettingsBtn.addEventListener("click", closeSettings);
+        el.drawerBackdrop.addEventListener("click", closeSettings);
+
+        el.toggleKeyBtn.addEventListener("click", function () {
+          const isPassword = el.apiKeyInput.type === "password";
+          el.apiKeyInput.type = isPassword ? "text" : "password";
+          el.toggleKeyBtn.textContent = isPassword ? "Hide" : "Show";
+        });
+
+        el.saveKeyBtn.addEventListener("click", function () {
+          const key = el.apiKeyInput.value.trim();
+          if (!key) {
+            setSettingsStatus("Please enter a valid Gemini API key.", true);
+            return;
+          }
+          localStorage.setItem(STORAGE_KEYS.apiKey, key);
+          setSettingsStatus("API key saved successfully.", false);
+          showToast("API key saved.", "success");
+        });
+
+        el.testApiBtn.addEventListener("click", testApiConnection);
+        el.extractBtn.addEventListener("click", onExtractLeads);
+
+        el.copyTableBtn.addEventListener("click", copyLeadsAsTable);
+        el.exportSelectedBtn.addEventListener("click", function () {
+          const selected = state.leads.filter(function (lead) {
+            return state.selectedIds.has(lead.id);
+          });
+          if (!runPreExportChecks(selected, "selected leads")) {
+            return;
+          }
+          exportToExcel(selected, "selected-leads.xlsx");
+        });
+
+        el.exportAllExcelBtn.addEventListener("click", function () {
+          if (!runPreExportChecks(state.leads, "all leads")) {
+            return;
+          }
+          exportToExcel(state.leads, "all-leads.xlsx");
+        });
+
+        el.exportAllCsvBtn.addEventListener("click", function () {
+          if (!runPreExportChecks(state.leads, "all leads")) {
+            return;
+          }
+          exportToCsv(state.leads, "all-leads.csv");
+        });
+
+        el.clearAllBtn.addEventListener("click", clearAllLeads);
+
+        el.selectAllCheckbox.addEventListener("change", function () {
+          if (el.selectAllCheckbox.checked) {
+            state.leads.forEach(function (lead) {
+              state.selectedIds.add(lead.id);
+            });
+          } else {
+            state.selectedIds.clear();
+          }
+          renderTable();
+          updateStatsAndActions();
+        });
+      }
+
+      // Local persistence for Gemini key.
+      function getSavedApiKey() {
+        return (localStorage.getItem(STORAGE_KEYS.apiKey) || "").trim();
+      }
+
+      function openSettings() {
+        el.settingsDrawer.classList.add("open");
+        el.drawerBackdrop.classList.add("show");
+        el.settingsDrawer.setAttribute("aria-hidden", "false");
+      }
+
+      function closeSettings() {
+        el.settingsDrawer.classList.remove("open");
+        el.drawerBackdrop.classList.remove("show");
+        el.settingsDrawer.setAttribute("aria-hidden", "true");
+      }
+
+      function setSettingsStatus(message, isError) {
+        el.settingsStatus.className = "status-box show" + (isError ? " error" : "");
+        el.settingsStatus.textContent = message;
+      }
+
+      function showStatus(message, isError, includeRetry) {
+        el.statusBox.className = "status-box show" + (isError ? " error" : "");
+        if (!includeRetry) {
+          el.statusBox.textContent = message;
+          return;
+        }
+
+        el.statusBox.innerHTML = "";
+        const text = document.createElement("div");
+        text.textContent = message;
+        const actions = document.createElement("div");
+        actions.className = "status-actions";
+        const retryBtn = document.createElement("button");
+        retryBtn.className = "btn-secondary";
+        retryBtn.type = "button";
+        retryBtn.textContent = "Retry";
+        retryBtn.addEventListener("click", function () {
+          if (!state.lastRawInput) {
+            return;
+          }
+          onExtractLeads();
+        });
+        actions.appendChild(retryBtn);
+        el.statusBox.appendChild(text);
+        el.statusBox.appendChild(actions);
+      }
+
+      function clearStatus() {
+        el.statusBox.className = "status-box";
+        el.statusBox.textContent = "";
+      }
+
+      function setLoadingMessage(message) {
+        if (el.loadingText) {
+          el.loadingText.textContent = message || "Gemini is extracting leads...";
+        }
+      }
+
+      function showLoading(show) {
+        el.loadingOverlay.classList.toggle("show", Boolean(show));
+        if (!show) {
+          setLoadingMessage("Gemini is extracting leads...");
+        }
+      }
+
+      function showToast(message, type) {
+        const toast = document.createElement("div");
+        toast.className = "toast" + (type ? " " + type : "");
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+        setTimeout(function () {
+          toast.style.opacity = "0";
+          toast.style.transform = "translateY(8px)";
+          setTimeout(function () {
+            toast.remove();
+          }, 220);
+        }, 2600);
+      }
+
+      function getHistory() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_error) {
+          return [];
+        }
+      }
+
+      function addToHistory(text) {
+        const clean = text.trim();
+        if (!clean) {
+          return;
+        }
+
+        const history = getHistory().filter(function (item) {
+          return item && typeof item.text === "string" && item.text.trim() !== clean;
+        });
+
+        history.unshift({
+          text: clean,
+          at: new Date().toISOString()
+        });
+
+        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history.slice(0, 3)));
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const history = getHistory();
+        el.historyList.innerHTML = "";
+        el.historyHint.textContent = history.length ? "Click to refill" : "";
+
+        if (!history.length) {
+          const empty = document.createElement("span");
+          empty.style.fontSize = "0.78rem";
+          empty.style.color = "var(--muted)";
+          empty.textContent = "No recent paste yet";
+          el.historyList.appendChild(empty);
+          return;
+        }
+
+        history.forEach(function (item, index) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "history-item";
+          const sample = item.text.replace(/\s+/g, " ").slice(0, 84);
+          btn.textContent = "#" + (index + 1) + " " + sample + (item.text.length > 84 ? "..." : "");
+          btn.title = item.text.slice(0, 280);
+          btn.addEventListener("click", function () {
+            el.commentsInput.value = item.text;
+            showToast("Loaded from paste history.", "success");
+          });
+          el.historyList.appendChild(btn);
+        });
+      }
+
+      // Quick API health check from settings drawer.
+      async function testApiConnection() {
+        const apiKey = el.apiKeyInput.value.trim() || getSavedApiKey();
+        if (!apiKey) {
+          setSettingsStatus("Add your API key first, then click test.", true);
+          return;
+        }
+
+        el.testApiBtn.disabled = true;
+        setSettingsStatus("Testing Gemini API connection...", false);
+
+        try {
+          const model = await probeGeminiApi(apiKey);
+          setSettingsStatus("Connection successful. Gemini API is reachable (" + model + ").", false);
+          showToast("Gemini API test passed.", "success");
+        } catch (error) {
+          setSettingsStatus("Connection failed: " + error.message, true);
+          showToast("Gemini API test failed.", "error");
+        } finally {
+          el.testApiBtn.disabled = false;
+        }
+      }
+
+      async function onExtractLeads() {
+        const rawInput = el.commentsInput.value.trim();
+        const apiKey = getSavedApiKey();
+
+        if (!rawInput) {
+          showStatus("Paste LinkedIn comments text before extracting leads.", true, false);
+          showToast("Please paste comments first.", "error");
+          return;
+        }
+
+        if (!apiKey) {
+          showStatus(
+            "No Gemini API key found. Open Settings (gear icon), paste your key from aistudio.google.com, then save.",
+            true,
+            false
+          );
+          openSettings();
+          showToast("API key required before extraction.", "error");
+          return;
+        }
+
+        clearStatus();
+        showLoading(true);
+        el.extractBtn.disabled = true;
+
+        try {
+          let preparedInput = rawInput;
+          if (preparedInput.length > GEMINI_MAX_INPUT_CHARS) {
+            preparedInput = preparedInput.slice(0, GEMINI_MAX_INPUT_CHARS);
+            showStatus(
+              "Input was very large, so first " +
+                GEMINI_MAX_INPUT_CHARS +
+                " characters were processed for stable extraction.",
+              false,
+              false
+            );
+          }
+
+          const extractionResult = await extractLeadsFromRawInput(apiKey, preparedInput);
+          const parsed = Array.isArray(extractionResult.leads) ? extractionResult.leads : [];
+          const contactAnchors = buildContactAnchors(preparedInput);
+
+          const normalized = dedupeLeads(
+            parsed
+              .map(function (item, index) {
+                return normalizeLead(item, index);
+              })
+              .filter(isMeaningfulLead)
+          );
+
+          const fallbackParsed = extractRuleBasedLeads(preparedInput, contactAnchors);
+          const combinedNormalized = mergeLeadCollections(normalized, fallbackParsed);
+          const strictResult = applyStrictLeadQuality(combinedNormalized, preparedInput, contactAnchors);
+          if (!strictResult.validLeads.length) {
+            showStatus(
+              "No high-confidence leads found with verified email/phone mapping. Paste clearer contact lines and retry.",
+              true,
+              false
+            );
+            showToast("No verified contact leads found.", "error");
+            return;
+          }
+
+          state.leads = strictResult.validLeads;
+          state.selectedIds.clear();
+          state.editingId = null;
+          state.lastRawInput = rawInput;
+          addToHistory(rawInput);
+          renderTable();
+          updateStatsAndActions();
+          if (strictResult.rejectedCount > 0 || extractionResult.chunkErrors.length > 0) {
+            const chunkNote = extractionResult.chunkErrors.length
+              ? " Chunk warnings: " + extractionResult.chunkErrors.length + "."
+              : "";
+            showStatus(
+              "Strict filter kept " +
+                strictResult.validLeads.length +
+                " leads and removed " +
+                strictResult.rejectedCount +
+                " ambiguous/no-contact entries." +
+                chunkNote,
+              false,
+              false
+            );
+          } else {
+            clearStatus();
+          }
+          showToast(
+            "Extraction complete: " +
+              strictResult.validLeads.length +
+              " verified leads (" +
+              (state.lastModelUsed || "model") +
+              ").",
+            "success"
+          );
+        } catch (error) {
+          state.lastRawInput = rawInput;
+          const fallbackAnchors = buildContactAnchors(rawInput);
+          const fallbackLeads = extractRuleBasedLeads(rawInput, fallbackAnchors);
+          const fallbackStrict = applyStrictLeadQuality(fallbackLeads, rawInput, fallbackAnchors);
+
+          if (fallbackStrict.validLeads.length) {
+            state.leads = fallbackStrict.validLeads;
+            state.selectedIds.clear();
+            state.editingId = null;
+            addToHistory(rawInput);
+            renderTable();
+            updateStatsAndActions();
+            showStatus(
+              "Gemini error: " +
+                error.message +
+                ". Local backup parser extracted " +
+                fallbackStrict.validLeads.length +
+                " contact-verified leads.",
+              false,
+              false
+            );
+            showToast("API failed, backup extraction applied.", "success");
+          } else {
+            showStatus("API error: " + error.message, true, true);
+            showToast("Extraction failed. Please retry.", "error");
+          }
+        } finally {
+          showLoading(false);
+          el.extractBtn.disabled = false;
+        }
+      }
+
+      function buildGeminiEndpoint(model, apiKey) {
+        return (
+          "https://generativelanguage.googleapis.com/v1beta/models/" +
+          model +
+          ":generateContent?key=" +
+          encodeURIComponent(apiKey)
+        );
+      }
+
+      function splitInputIntoChunks(text, maxChars, maxChunks) {
+        const input = String(text || "");
+        const limit = Math.max(2000, maxChars || EXTRACTION_CHUNK_CHARS);
+        const blocks = input
+          .split(/\n{2,}/)
+          .map(function (b) {
+            return b.trim();
+          })
+          .filter(Boolean);
+
+        const chunks = [];
+        let current = "";
+
+        function pushCurrent() {
+          if (current.trim()) {
+            chunks.push(current.trim());
+            current = "";
+          }
+        }
+
+        if (!blocks.length) {
+          return input ? [input.slice(0, limit)] : [];
+        }
+
+        blocks.forEach(function (block) {
+          if (block.length > limit) {
+            pushCurrent();
+            let start = 0;
+            while (start < block.length) {
+              chunks.push(block.slice(start, start + limit));
+              start += limit;
+            }
+            return;
+          }
+
+          const next = current ? current + "\n\n" + block : block;
+          if (next.length > limit) {
+            pushCurrent();
+            current = block;
+          } else {
+            current = next;
+          }
+        });
+
+        pushCurrent();
+
+        const maxAllowed = Math.max(1, maxChunks || EXTRACTION_MAX_CHUNKS);
+        if (chunks.length <= maxAllowed) {
+          return chunks;
+        }
+
+        const merged = [];
+        const perChunk = Math.ceil(chunks.length / maxAllowed);
+        for (let i = 0; i < chunks.length; i += perChunk) {
+          merged.push(chunks.slice(i, i + perChunk).join("\n\n"));
+        }
+        return merged;
+      }
+
+      async function extractLeadsFromRawInput(apiKey, inputText) {
+        const chunks = splitInputIntoChunks(inputText, EXTRACTION_CHUNK_CHARS, EXTRACTION_MAX_CHUNKS);
+        const allLeads = [];
+        const chunkErrors = [];
+
+        if (!chunks.length) {
+          return { leads: [], chunkErrors: [] };
+        }
+
+        for (let i = 0; i < chunks.length; i += 1) {
+          setLoadingMessage("Gemini is extracting leads... (" + (i + 1) + "/" + chunks.length + ")");
+          try {
+            const generated = await callGeminiApi(apiKey, chunks[i]);
+            const parsed = parseGeminiJson(generated);
+            if (Array.isArray(parsed)) {
+              allLeads.push.apply(allLeads, parsed);
+            }
+          } catch (error) {
+            if (
+              /invalid api key|permission|unauthorized|quota|timed out|failed to fetch|network/i.test(
+                String((error && error.message) || "")
+              )
+            ) {
+              throw error;
+            }
+            chunkErrors.push("Chunk " + (i + 1) + ": " + error.message);
+          }
+        }
+
+        if (!allLeads.length && chunkErrors.length) {
+          throw new Error("Extraction failed: " + chunkErrors[0]);
+        }
+
+        return { leads: allLeads, chunkErrors: chunkErrors };
+      }
+
+      function shouldTryNextModel(statusCode, message) {
+        return statusCode === 404 || /not found|not supported|model/i.test(message || "");
+      }
+
+      function shouldRetryWithoutSystemInstruction(message) {
+        return /developer instruction is not enabled|system[_\s-]?instruction/i.test(message || "");
+      }
+
+      function shouldRetryWithoutSchema(message) {
+        return /response[_\s-]?schema|response[_\s-]?json[_\s-]?schema|unknown name.*schema|invalid field.*schema/i.test(
+          message || ""
+        );
+      }
+
+      function isTransportBlockingError(message) {
+        return /timed out|failed to fetch|network|cors/i.test(String(message || "").toLowerCase());
+      }
+
+      function normalizeApiErrorMessage(message) {
+        const msg = String(message || "Request failed.");
+        const lower = msg.toLowerCase();
+
+        if (lower.includes("api key not valid")) {
+          return "Invalid API key. Recheck your Gemini key in Settings.";
+        }
+        if (lower.includes("service_disabled") || (lower.includes("has not been used") && lower.includes("disabled"))) {
+          return "Generative Language API is disabled for this key/project. Enable it in Google Cloud, wait 2-5 minutes, then retry.";
+        }
+        if (lower.includes("quota") || lower.includes("rate limit")) {
+          return "Gemini quota limit reached for this key. Please wait and retry.";
+        }
+        if (lower.includes("timed out")) {
+          return "Gemini request timed out. Reduce pasted text size and retry.";
+        }
+        if (lower.includes("failed to fetch") || lower.includes("networkerror")) {
+          return "Network/CORS issue. Try opening this file through a local HTTP server (not file://) and retry.";
+        }
+        return msg;
+      }
+
+      function buildProbeBody() {
+        return {
+          contents: [{ role: "user", parts: [{ text: "Reply with OK only." }] }],
+          generationConfig: { temperature: 0 }
+        };
+      }
+
+      function buildLeadResponseSchema() {
+        return {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              leadName: { type: "string" },
+              contactPersonName: { type: "string" },
+              designation: { type: "string" },
+              companyOrOrganization: { type: "string" },
+              email: { type: "string" },
+              phoneNumber: { type: "string" },
+              leadType: { type: "string" },
+              location: { type: "string" },
+              linkedinClue: { type: "string" },
+              context: { type: "string" },
+              sourceEvidence: { type: "string" }
+            },
+            required: [
+              "leadName",
+              "contactPersonName",
+              "designation",
+              "companyOrOrganization",
+              "email",
+              "phoneNumber",
+              "leadType",
+              "location",
+              "linkedinClue",
+              "context",
+              "sourceEvidence"
+            ]
+          }
+        };
+      }
+
+      function buildExtractionBody(contentText, withSystemInstruction, withSchema) {
+        const generationConfig = {
+          responseMimeType: "application/json",
+          response_mime_type: "application/json",
+          temperature: 0.2
+        };
+
+        if (withSchema) {
+          const schema = buildLeadResponseSchema();
+          generationConfig.responseSchema = schema;
+          generationConfig.response_schema = schema;
+        }
+
+        if (withSystemInstruction) {
+          return {
+            systemInstruction: {
+              parts: [{ text: SYSTEM_PROMPT }]
+            },
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: contentText }]
+              }
+            ],
+            generationConfig: generationConfig
+          };
+        }
+
+        return {
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: SYSTEM_PROMPT + "\n\nLinkedIn comments text:\n" + contentText }]
+            }
+          ],
+          generationConfig: generationConfig
+        };
+      }
+
+      async function postGemini(endpoint, body) {
+        let timeoutId = null;
+        let controller = null;
+
+        try {
+          if (typeof AbortController !== "undefined") {
+            controller = new AbortController();
+            timeoutId = setTimeout(function () {
+              controller.abort();
+            }, GEMINI_REQUEST_TIMEOUT_MS);
+          }
+
+          const fetchOptions = {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body)
+          };
+
+          if (controller) {
+            fetchOptions.signal = controller.signal;
+          }
+
+          const response = await fetch(endpoint, fetchOptions);
+          const data = await response.json().catch(function () {
+            return {};
+          });
+
+          return { response: response, data: data };
+        } catch (error) {
+          const message = String((error && error.message) || "");
+          if ((error && error.name === "AbortError") || /aborted/i.test(message)) {
+            throw new Error(
+              "Gemini request timed out after " +
+                Math.round(GEMINI_REQUEST_TIMEOUT_MS / 1000) +
+                "s. Retry with a smaller paste block."
+            );
+          }
+          throw error;
+        } finally {
+          if (timeoutId) {
+            clearTimeout(timeoutId);
+          }
+        }
+      }
+
+      async function probeGeminiApi(apiKey) {
+        const attemptErrors = [];
+
+        for (let i = 0; i < MODEL_CANDIDATES.length; i += 1) {
+          const model = MODEL_CANDIDATES[i];
+          const endpoint = buildGeminiEndpoint(model, apiKey);
+
+          try {
+            const result = await postGemini(endpoint, buildProbeBody());
+            if (!result.response.ok) {
+              const message = extractApiErrorMessage(result.data);
+              attemptErrors.push(model + ": " + message);
+              if (i < MODEL_CANDIDATES.length - 1 && shouldTryNextModel(result.response.status, message)) {
+                continue;
+              }
+              throw new Error(normalizeApiErrorMessage(message));
+            }
+            return model;
+          } catch (error) {
+            attemptErrors.push(model + ": " + error.message);
+            if (isTransportBlockingError(error.message)) {
+              throw new Error(normalizeApiErrorMessage(error.message));
+            }
+          }
+        }
+
+        throw new Error("Could not connect to Gemini API. Tried models -> " + attemptErrors.join(" | "));
+      }
+
+      // Core extraction call with strict JSON response preference.
+      async function callGeminiApi(apiKey, contentText) {
+        const attemptErrors = [];
+
+        for (let i = 0; i < MODEL_CANDIDATES.length; i += 1) {
+          const model = MODEL_CANDIDATES[i];
+          const endpoint = buildGeminiEndpoint(model, apiKey);
+
+          try {
+            let result = await postGemini(endpoint, buildExtractionBody(contentText, true, true));
+
+            if (!result.response.ok) {
+              let message = extractApiErrorMessage(result.data);
+
+              if (shouldRetryWithoutSchema(message)) {
+                result = await postGemini(endpoint, buildExtractionBody(contentText, true, false));
+                if (!result.response.ok) {
+                  message = extractApiErrorMessage(result.data);
+                }
+              }
+
+              if (shouldRetryWithoutSystemInstruction(message)) {
+                result = await postGemini(endpoint, buildExtractionBody(contentText, false, false));
+                if (!result.response.ok) {
+                  message = extractApiErrorMessage(result.data);
+                }
+              }
+
+              if (!result.response.ok) {
+                attemptErrors.push(model + ": " + message);
+                if (i < MODEL_CANDIDATES.length - 1 && shouldTryNextModel(result.response.status, message)) {
+                  continue;
+                }
+                throw new Error(normalizeApiErrorMessage(message));
+              }
+            }
+
+            const text = readGeminiText(result.data);
+            if (!text) {
+              const message = "Gemini returned an empty response.";
+              attemptErrors.push(model + ": " + message);
+              if (i < MODEL_CANDIDATES.length - 1) {
+                continue;
+              }
+              throw new Error(message);
+            }
+
+            state.lastModelUsed = model;
+            return text;
+          } catch (error) {
+            attemptErrors.push(model + ": " + error.message);
+            if (isTransportBlockingError(error.message)) {
+              throw new Error(normalizeApiErrorMessage(error.message));
+            }
+          }
+        }
+
+        throw new Error("Gemini request failed. Attempts -> " + attemptErrors.join(" | "));
+      }
+
+      function extractApiErrorMessage(data) {
+        if (!data || typeof data !== "object") {
+          return "Request failed.";
+        }
+
+        if (data.error && data.error.message) {
+          return String(data.error.message);
+        }
+
+        return "Request failed.";
+      }
+
+      function readGeminiText(data) {
+        if (!data || !Array.isArray(data.candidates) || !data.candidates[0]) {
+          return "";
+        }
+
+        const first = data.candidates[0];
+        const parts = first.content && Array.isArray(first.content.parts) ? first.content.parts : [];
+        const textPart = parts.find(function (part) {
+          return typeof part.text === "string";
+        });
+
+        return textPart ? textPart.text.trim() : "";
+      }
+
+      // Handles plain JSON, fenced JSON, and mixed-output fallbacks.
+      function parseGeminiJson(raw) {
+        if (!raw || typeof raw !== "string") {
+          throw new Error("Invalid model response format.");
+        }
+
+        const direct = safelyParseJson(raw);
+        if (direct && Array.isArray(direct)) {
+          return direct;
+        }
+
+        if (direct && Array.isArray(direct.leads)) {
+          return direct.leads;
+        }
+
+        const cleaned = raw
+          .replace(/```json/gi, "")
+          .replace(/```/g, "")
+          .trim();
+
+        const fromCleaned = safelyParseJson(cleaned);
+        if (fromCleaned && Array.isArray(fromCleaned)) {
+          return fromCleaned;
+        }
+
+        const start = cleaned.indexOf("[");
+        const end = cleaned.lastIndexOf("]");
+        if (start !== -1 && end !== -1 && end > start) {
+          const slice = cleaned.slice(start, end + 1);
+          const slicedParsed = safelyParseJson(slice);
+          if (Array.isArray(slicedParsed)) {
+            return slicedParsed;
+          }
+        }
+
+        throw new Error("Could not parse JSON leads from Gemini response.");
+      }
+
+      function safelyParseJson(text) {
+        try {
+          return JSON.parse(text);
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      function normalizeLead(item, index) {
+        const source = item && typeof item === "object" ? item : {};
+        const leadName = pickString(source, ["leadName", "name", "fullName", "companyLeadName", "entityName"]);
+        const contactPersonName = pickString(source, [
+          "contactPersonName",
+          "contactName",
+          "person",
+          "fullName",
+          "name",
+          "candidateName"
+        ]);
+        const designationRaw = pickString(source, ["designation", "title", "role", "position"]);
+        const companyRaw = pickString(source, [
+          "companyOrOrganization",
+          "company",
+          "institution",
+          "organization",
+          "companyName",
+          "organisation"
+        ]);
+        const emailInput = pickString(source, ["email", "emailAddress", "mail", "contactEmail"]);
+        const phoneInput = pickString(source, ["phoneNumber", "phone", "mobile", "contactNumber", "whatsapp"]);
+        const leadTypeInput = pickString(source, ["leadType", "type", "lead_type", "category"]);
+        const locationRaw = pickString(source, ["location", "city", "place", "region", "state"]);
+        const linkedinClue = pickString(source, ["linkedinClue", "linkedin", "linkedinHint", "profileHint", "handle"]);
+        const context = pickString(source, ["context", "otherContext", "notes", "description", "commentContext"]);
+        const sourceEvidence = pickString(source, ["sourceEvidence", "evidence", "evidenceText", "proofText"]);
+        const rawContext = context || "";
+        const rawJoined = [
+          rawContext,
+          sourceEvidence,
+          linkedinClue,
+          designationRaw,
+          companyRaw,
+          locationRaw,
+          leadName,
+          contactPersonName
+        ]
+          .filter(Boolean)
+          .join(" ");
+        const evidenceLines = rawJoined
+          .split(/[|\n]+/)
+          .map(function (line) {
+            return normalizeWhitespace(line);
+          })
+          .filter(Boolean);
+        const email = sanitizeEmail(emailInput || extractEmail(rawJoined));
+        const phone = sanitizePhone(phoneInput || extractPhone(rawJoined));
+        const finalContactPerson =
+          cleanPersonName(contactPersonName) ||
+          cleanPersonName(leadName) ||
+          cleanPersonName(guessContactNameFromWindow(evidenceLines)) ||
+          "";
+        const finalCompany =
+          cleanCompanyName(companyRaw) ||
+          cleanCompanyName(guessCompanyFromWindow(evidenceLines)) ||
+          cleanCompanyName(deriveCompanyFromEmail(email)) ||
+          "";
+        const finalDesignation =
+          cleanDesignation(designationRaw) || cleanDesignation(guessDesignationFromWindow(evidenceLines)) || "";
+        const finalLocation = normalizeWhitespace(locationRaw || guessLocationFromWindow(evidenceLines) || "").slice(0, 60);
+        const finalLeadName = cleanCompanyName(leadName) || finalCompany || finalContactPerson || "";
+        const purposeContext = createPurposeContext(rawContext, leadTypeInput, finalDesignation, finalCompany, rawJoined);
+
+        return {
+          id: "lead_" + Date.now() + "_" + index + "_" + Math.random().toString(16).slice(2, 7),
+          leadName: finalLeadName,
+          contactPersonName: finalContactPerson,
+          name: finalContactPerson,
+          designation: finalDesignation,
+          company: finalCompany,
+          email: email || "",
+          phone: phone || "",
+          leadType: classifyLeadType(leadTypeInput, finalDesignation, finalCompany, context),
+          location: finalLocation,
+          city: finalLocation,
+          linkedinClue: linkedinClue || "",
+          context: purposeContext,
+          rawContext: rawContext,
+          sourceEvidence: sourceEvidence || ""
+        };
+      }
+
+      function pickString(obj, keys) {
+        for (let i = 0; i < keys.length; i += 1) {
+          const val = obj[keys[i]];
+          if (typeof val === "string" && val.trim()) {
+            return val.trim();
+          }
+          if (typeof val === "number" && Number.isFinite(val)) {
+            return String(val);
+          }
+        }
+        return "";
+      }
+
+      function extractEmail(text) {
+        const sample = String(text || "");
+        const match = sample.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+        return match ? match[0].trim() : "";
+      }
+
+      function extractPhone(text) {
+        const sample = String(text || " ");
+        const labelled = sample.match(
+          /(?:phone|mobile|mob|contact|call|reach|whatsapp|tel)[^+\d]{0,10}(\+?\d[\d\s().\-]{7,20}\d)/i
+        );
+        if (labelled && labelled[1]) {
+          return labelled[1];
+        }
+
+        const e164 = sample.match(/\+[1-9]\d{7,14}/);
+        if (e164) return e164[0];
+
+        const generic = sample.match(PHONE_GLOBAL_REGEX);
+        if (generic) {
+          const cleaned = sanitizePhone(generic[0]);
+          return cleaned || "";
+        }
+
+        return "";
+      }
+
+      function extractAllEmails(text) {
+        const sample = String(text || "");
+        const found = sample.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
+        const cleaned = found
+          .map(function (value) {
+            return sanitizeEmail(value);
+          })
+          .filter(Boolean);
+        return Array.from(new Set(cleaned));
+      }
+
+      function extractAllPhones(text) {
+        const sample = String(text || "");
+        const matches = sample.match(/(?:\+?\d[\d().\-\s]{7,20}\d)/g) || [];
+        const cleaned = matches
+          .map(function (value) {
+            return sanitizePhone(value);
+          })
+          .filter(Boolean);
+        return Array.from(new Set(cleaned));
+      }
+
+      function createPurposeContext(context, leadTypeHint, designation, company, fallbackText) {
+        const primary = normalizeWhitespace(context || "");
+        const fallback = normalizeWhitespace(fallbackText || "");
+        const source = primary || fallback;
+
+        if (!source) return "";
+
+        const cleaned = source
+          .replace(/\b(dear|hello|hi|greetings|respected)\b[^,.!?]*[,.:!?]?\s*/i, "")
+          .replace(/\b(please|kindly)\b/gi, "")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        const sentences = cleaned.split(/[.!?]\s+/).map(normalizeWhitespace).filter(Boolean);
+        const intentPattern =
+          /invite|collaborat|share\s+details|connect|hiring|recruit|placement|internship|campus|partnership|opportunity/i;
+        const picked = sentences.find(function (s) {
+          return intentPattern.test(s);
+        }) || sentences[0] || cleaned;
+
+        return compactPurpose(picked, 14, 90);
+      }
+
+      function ensureTrailingPeriod(text) {
+        const val = String(text || "").trim();
+        if (!val) return "";
+        return /[.!?]$/.test(val) ? val : val + ".";
+      }
+
+      function compactPurpose(text, maxWords, maxChars) {
+        const cleaned = normalizeWhitespace(String(text || "").replace(/^[\-:;,. ]+/, ""));
+        if (!cleaned) return "";
+
+        const words = cleaned.split(" ").filter(Boolean);
+        const clippedWords = words.slice(0, Math.max(1, maxWords || 14)).join(" ");
+        let out = clippedWords;
+        if (out.length > (maxChars || 90)) {
+          out = out.slice(0, maxChars || 90).trim();
+        }
+        out = out.replace(/[,:;]+$/, "").trim();
+        return ensureTrailingPeriod(out);
+      }
+
+      function normalizeWhitespace(text) {
+        return String(text || "").replace(/\s+/g, " ").trim();
+      }
+
+      function sanitizeEmail(email) {
+        const val = normalizeWhitespace(email);
+        if (!val) return "";
+        return EMAIL_REGEX.test(val) ? val : "";
+      }
+
+      function sanitizePhone(phone) {
+        const raw = normalizeWhitespace(phone);
+        if (!raw) return "";
+        const cleaned = raw.replace(/[^\d+().\-\s]/g, "").replace(/\s+/g, " ").trim();
+        const digits = cleaned.replace(/\D/g, "");
+        if (digits.length < 10 || digits.length > 15) return "";
+        if (cleaned.startsWith("+") && !E164_REGEX.test("+" + digits)) {
+          return "";
+        }
+        return cleaned;
+      }
+
+      function cleanCompanyName(value) {
+        const raw = normalizeWhitespace(value);
+        if (!raw) return "";
+        if (extractEmail(raw) || extractPhone(raw)) return "";
+        if (GENERIC_COMPANY_LINE_REGEX.test(raw)) return "";
+        if (/\b(share|connect|looking|discuss|invitation|message|kindly|please)\b/i.test(raw)) return "";
+        const trimmed = raw
+          .replace(/^[|,:;\- ]+/, "")
+          .replace(/[|]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (trimmed.length < 3) return "";
+        return trimmed.slice(0, 90);
+      }
+
+      function cleanDesignation(value) {
+        const raw = normalizeWhitespace(value);
+        if (!raw) return "";
+        if (extractEmail(raw) || extractPhone(raw)) return "";
+        if (GENERIC_NAME_LINE_REGEX.test(raw)) return "";
+        const cleaned = raw.replace(/[|]+/g, " ").replace(/\s+/g, " ").trim();
+        const compact = cleaned.replace(/\s+at\s+.+$/i, "").trim();
+        const roleSignal =
+          /\b(assistant|associate|deputy|director|manager|head|lead|coordinator|officer|dean|professor|placement|recruit|hr|talent|founder|ceo|cto)\b/i;
+        if (!roleSignal.test(compact)) return "";
+        return compact.slice(0, 80);
+      }
+
+      function cleanPersonName(value) {
+        const raw = normalizeWhitespace(value);
+        if (!raw) return "";
+
+        let cleaned = raw
+          .replace(/\s*\|\s*.*/, "")
+          .replace(/^(dear|hello|hi|greetings|respected)\s+/i, "")
+          .replace(/^(mr|mrs|ms|dr|prof)\.?\s+/i, "")
+          .replace(/\b(please|kindly)\b/gi, "")
+          .trim();
+
+        if (!cleaned || extractEmail(cleaned) || extractPhone(cleaned)) return "";
+        if (GENERIC_NAME_LINE_REGEX.test(cleaned)) return "";
+
+        cleaned = cleaned
+          .replace(/[^A-Za-z'.\-\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        if (!cleaned) return "";
+        const words = cleaned.split(" ").filter(Boolean);
+        if (words.length < 2 || words.length > 4) return "";
+        const roleWords = new Set([
+          "assistant",
+          "associate",
+          "deputy",
+          "director",
+          "manager",
+          "head",
+          "coordinator",
+          "officer",
+          "dean",
+          "professor",
+          "executive",
+          "placement",
+          "tpo",
+          "recruit",
+          "recruitment",
+          "hr",
+          "talent",
+          "founder",
+          "ceo",
+          "cto",
+          "corporate",
+          "affairs"
+        ]);
+        const nonRoleWords = words.filter(function (w) {
+          return !roleWords.has(w.toLowerCase());
+        });
+        if (!nonRoleWords.length) return "";
+        if (
+          /\b(team|cell|office|department|university|college|school|group|company|institute|training|placement)\b/i.test(
+            cleaned
+          )
+        ) {
+          return "";
+        }
+        return words.join(" ");
+      }
+
+      function isGenericIdentity(value) {
+        const sample = normalizeWhitespace(value).toLowerCase();
+        if (!sample) return true;
+        if (GENERIC_NAME_LINE_REGEX.test(sample)) return true;
+        if (extractEmail(sample) || extractPhone(sample)) return true;
+        return false;
+      }
+
+      function hasUsefulIdentity(lead) {
+        if (!lead) return false;
+        const person = cleanPersonName(lead.contactPersonName || lead.name || "");
+        const company = cleanCompanyName(lead.company || "");
+        const leadName = cleanCompanyName(lead.leadName || "") || cleanPersonName(lead.leadName || "");
+        return Boolean(person || company || leadName);
+      }
+
+      function hasRequiredContactChannel(lead) {
+        return Boolean((lead && lead.email) || (lead && lead.phone));
+      }
+
+      function isMeaningfulLead(lead) {
+        if (!lead) return false;
+        const hasContact = hasRequiredContactChannel(lead);
+        const hasIdentity = hasUsefulIdentity(lead);
+        if (!hasContact) return false;
+        if (!hasIdentity) return false;
+        const person = normalizeWhitespace(lead.contactPersonName || lead.name || "");
+        const company = normalizeWhitespace(lead.company || "");
+        if ((person && isGenericIdentity(person)) || (company && isGenericIdentity(company))) {
+          return false;
+        }
+        return true;
+      }
+
+      function mergeLeadCollections(primaryLeads, fallbackLeads) {
+        const output = [];
+        const bySignature = new Map();
+
+        function qualityScore(lead) {
+          if (!lead) return 0;
+          let score = 0;
+          if (lead.email) score += 4;
+          if (lead.phone) score += 4;
+          if (lead.contactPersonName) score += 2;
+          if (lead.company) score += 2;
+          if (lead.designation) score += 1;
+          if (lead.location) score += 1;
+          if (lead.context) score += 1;
+          if (lead.sourceEvidence) score += 2;
+          if (lead.leadType && lead.leadType !== LEAD_TYPE.OTHER) score += 1;
+          return score;
+        }
+
+        function upsertLead(lead) {
+          if (!lead) return;
+          const normalized = normalizeLeadQualityCandidate(Object.assign({}, lead));
+          if (!hasRequiredContactChannel(normalized)) return;
+          const signature = leadContactSignature(normalized);
+          if (!signature) {
+            output.push(normalized);
+            return;
+          }
+
+          if (!bySignature.has(signature)) {
+            bySignature.set(signature, output.length);
+            output.push(normalized);
+            return;
+          }
+
+          const idx = bySignature.get(signature);
+          const existing = output[idx];
+          output[idx] = qualityScore(normalized) > qualityScore(existing) ? normalized : existing;
+        }
+
+        (Array.isArray(primaryLeads) ? primaryLeads : []).forEach(upsertLead);
+        (Array.isArray(fallbackLeads) ? fallbackLeads : []).forEach(upsertLead);
+        return dedupeLeads(output);
+      }
+
+      function applyStrictLeadQuality(leads, rawInput, contactAnchors) {
+        const sourceText = String(rawInput || "");
+        const anchorMap = contactAnchors instanceof Map ? contactAnchors : buildContactAnchors(sourceText);
+        const verified = [];
+        let rejectedCount = 0;
+
+        (Array.isArray(leads) ? leads : []).forEach(function (lead) {
+          const candidate = normalizeLeadQualityCandidate(Object.assign({}, lead));
+
+          if (!isMeaningfulLead(candidate)) {
+            rejectedCount += 1;
+            return;
+          }
+
+          const validation = validateLeadAgainstSource(candidate, sourceText, anchorMap);
+          if (!validation.ok) {
+            rejectedCount += 1;
+            return;
+          }
+
+          const evidence = validation.snippet || (validation.anchor && validation.anchor.evidence) || candidate.sourceEvidence || "";
+          const evidenceLines = String(evidence || "")
+            .split(/[|\n]+/)
+            .map(function (line) {
+              return normalizeWhitespace(line);
+            })
+            .filter(Boolean);
+
+          candidate.sourceEvidence = trimEvidenceSnippet(evidence, 260);
+          candidate.evidenceConfidence = validation.confidence || "low";
+          candidate.rawContext = candidate.rawContext || candidate.sourceEvidence;
+          candidate.contactPersonName =
+            candidate.contactPersonName || cleanPersonName(guessContactNameFromWindow(evidenceLines)) || "";
+          candidate.name = candidate.contactPersonName;
+          candidate.company =
+            candidate.company ||
+            cleanCompanyName(guessCompanyFromWindow(evidenceLines)) ||
+            cleanCompanyName(deriveCompanyFromEmail(candidate.email)) ||
+            "";
+          candidate.designation = candidate.designation || cleanDesignation(guessDesignationFromWindow(evidenceLines)) || "";
+          candidate.location = candidate.location || normalizeWhitespace(guessLocationFromWindow(evidenceLines) || "");
+          candidate.city = candidate.location;
+          candidate.leadName = candidate.leadName || candidate.company || candidate.contactPersonName || "";
+          candidate.context = createPurposeContext(
+            candidate.context || candidate.sourceEvidence,
+            candidate.leadType,
+            candidate.designation,
+            candidate.company,
+            candidate.sourceEvidence
+          );
+
+          if (!isMeaningfulLead(candidate)) {
+            rejectedCount += 1;
+            return;
+          }
+
+          verified.push(candidate);
+        });
+
+        const unique = dedupeLeads(verified);
+        rejectedCount += Math.max(0, verified.length - unique.length);
+        return { validLeads: unique, rejectedCount: rejectedCount };
+      }
+
+      function validateLeadAgainstSource(lead, sourceText, contactAnchors) {
+        const contactInEvidence = lead.sourceEvidence ? String(lead.sourceEvidence) : "";
+        const contactOccurrences = extractContactOccurrences(sourceText, lead);
+        const tokens = buildIdentityTokens(lead);
+        const anchor = findAnchorForLead(lead, contactAnchors);
+        const anchorEvidence = anchor && anchor.evidence ? String(anchor.evidence) : "";
+
+        if (anchorEvidence && hasContactInText(anchorEvidence, lead)) {
+          if (!tokens.length || hasIdentityMatchNearby(anchorEvidence, tokens)) {
+            return { ok: true, snippet: trimEvidenceSnippet(anchorEvidence, 240), confidence: "high", anchor: anchor };
+          }
+        }
+
+        if (contactInEvidence && hasContactInText(contactInEvidence, lead)) {
+          if (!tokens.length || hasIdentityMatchNearby(contactInEvidence, tokens)) {
+            return { ok: true, snippet: trimEvidenceSnippet(contactInEvidence, 230), confidence: "high", anchor: anchor };
+          }
+        }
+
+        for (let i = 0; i < contactOccurrences.length; i += 1) {
+          const occ = contactOccurrences[i];
+          const snippet = getWindowSnippet(sourceText, occ.index, occ.length, 100, 140);
+          if (tokens.length && hasIdentityMatchNearby(snippet, tokens)) {
+            return { ok: true, snippet: snippet, confidence: "medium", anchor: anchor };
+          }
+
+          if (!tokens.length) {
+            const lines = snippet
+              .split(/[|\n]+/)
+              .map(function (line) {
+                return normalizeWhitespace(line);
+              })
+              .filter(Boolean);
+            const guessedPerson = cleanPersonName(guessContactNameFromWindow(lines));
+            const guessedCompany = cleanCompanyName(guessCompanyFromWindow(lines));
+            if (guessedPerson || guessedCompany) {
+              return { ok: true, snippet: snippet, confidence: "low", anchor: anchor };
+            }
+          }
+        }
+
+        return { ok: false, snippet: "", confidence: "low", anchor: anchor };
+      }
+
+      function normalizeLeadQualityCandidate(lead) {
+        if (!lead || typeof lead !== "object") return {};
+
+        lead.email = sanitizeEmail(lead.email);
+        lead.phone = sanitizePhone(lead.phone);
+        lead.contactPersonName = cleanPersonName(lead.contactPersonName || lead.name || "") || "";
+        lead.name = lead.contactPersonName;
+        lead.company =
+          cleanCompanyName(lead.company || "") ||
+          cleanCompanyName(deriveCompanyFromEmail(lead.email || "")) ||
+          "";
+        lead.designation = cleanDesignation(lead.designation || "") || "";
+        lead.location = normalizeWhitespace(lead.location || lead.city || "").slice(0, 60);
+        lead.city = lead.location;
+        lead.leadName =
+          cleanCompanyName(lead.leadName || "") ||
+          cleanPersonName(lead.leadName || "") ||
+          lead.company ||
+          lead.contactPersonName ||
+          "";
+        lead.rawContext = normalizeWhitespace(lead.rawContext || "");
+        lead.sourceEvidence = normalizeWhitespace(lead.sourceEvidence || "");
+        lead.leadType = lead.leadType || classifyLeadType("", lead.designation, lead.company, lead.rawContext || lead.context);
+        lead.context = createPurposeContext(
+          lead.context || lead.rawContext,
+          lead.leadType,
+          lead.designation,
+          lead.company,
+          lead.sourceEvidence || lead.rawContext || lead.context
+        );
+        return lead;
+      }
+
+      function leadContactSignature(lead) {
+        if (!lead) return "";
+        const email = sanitizeEmail(lead.email || "").toLowerCase();
+        const phoneDigits = normalizePhoneDigits(lead.phone || "");
+        const phoneTail = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
+        if (email && phoneTail) return "e:" + email + "|p:" + phoneTail;
+        if (email) return "e:" + email;
+        if (phoneTail) return "p:" + phoneTail;
+        return "";
+      }
+
+      function findAnchorForLead(lead, anchorMap) {
+        if (!(anchorMap instanceof Map) || !anchorMap.size || !lead) return null;
+        const signature = leadContactSignature(lead);
+        if (signature && anchorMap.has(signature)) {
+          return anchorMap.get(signature);
+        }
+
+        const email = sanitizeEmail(lead.email || "").toLowerCase();
+        if (email && anchorMap.has("e:" + email)) {
+          return anchorMap.get("e:" + email);
+        }
+
+        const leadDigits = normalizePhoneDigits(lead.phone || "");
+        const leadTail = leadDigits.length >= 10 ? leadDigits.slice(-10) : leadDigits;
+        if (leadTail && anchorMap.has("p:" + leadTail)) {
+          return anchorMap.get("p:" + leadTail);
+        }
+
+        if (leadDigits) {
+          const anchors = Array.from(anchorMap.values());
+          for (let i = 0; i < anchors.length; i += 1) {
+            const anchor = anchors[i];
+            if (anchor && anchor.phone && phoneDigitsMatch(leadDigits, normalizePhoneDigits(anchor.phone))) {
+              return anchor;
+            }
+          }
+        }
+
+        return null;
+      }
+
+      function buildContactAnchors(rawText) {
+        const text = String(rawText || "");
+        const lines = text.split(/\r?\n/);
+        const map = new Map();
+
+        function upsert(keys, payload) {
+          if (!keys.length) return;
+          const evidence = trimEvidenceSnippet(payload.evidence || "", 260);
+          const base = {
+            email: payload.email || "",
+            phone: payload.phone || "",
+            evidence: evidence,
+            lineIndex: payload.lineIndex || 0
+          };
+
+          keys.forEach(function (key) {
+            if (!key) return;
+            const existing = map.get(key);
+            if (!existing) {
+              map.set(key, Object.assign({}, base));
+              return;
+            }
+            existing.email = existing.email || base.email;
+            existing.phone = existing.phone || base.phone;
+            if ((base.evidence || "").length > (existing.evidence || "").length) {
+              existing.evidence = base.evidence;
+            }
+            existing.lineIndex = Math.min(existing.lineIndex, base.lineIndex);
+          });
+        }
+
+        for (let i = 0; i < lines.length; i += 1) {
+          const current = normalizeWhitespace(lines[i]);
+          if (!current) continue;
+
+          const emails = extractAllEmails(current);
+          const phones = extractAllPhones(current);
+          if (!emails.length && !phones.length) continue;
+
+          const windowLines = lines
+            .slice(Math.max(0, i - 2), Math.min(lines.length, i + 3))
+            .map(function (line) {
+              return normalizeWhitespace(line);
+            })
+            .filter(Boolean);
+          const evidence = windowLines.join(" | ");
+
+          if (emails.length) {
+            emails.forEach(function (email) {
+              const phone = phones[0] || "";
+              const keys = ["e:" + email.toLowerCase()];
+              if (phone) {
+                const tail = normalizePhoneDigits(phone).slice(-10);
+                if (tail) keys.push("e:" + email.toLowerCase() + "|p:" + tail);
+              }
+              upsert(keys, { email: email, phone: phone, evidence: evidence, lineIndex: i + 1 });
+            });
+          }
+
+          phones.forEach(function (phone) {
+            const digits = normalizePhoneDigits(phone);
+            const tail = digits.length >= 10 ? digits.slice(-10) : "";
+            if (!tail) return;
+            const email = emails[0] || "";
+            const keys = ["p:" + tail];
+            if (email) {
+              keys.push("e:" + email.toLowerCase() + "|p:" + tail);
+            }
+            upsert(keys, { email: email, phone: phone, evidence: evidence, lineIndex: i + 1 });
+          });
+        }
+
+        return map;
+      }
+
+      function deriveCompanyFromEmail(email) {
+        const value = sanitizeEmail(email || "");
+        if (!value) return "";
+        const domain = value.split("@")[1] || "";
+        if (!domain) return "";
+        const root = domain.split(".")[0] || "";
+        if (!root) return "";
+        const cleaned = root.replace(/[^a-z0-9]+/gi, " ").replace(/\s+/g, " ").trim();
+        if (!cleaned) return "";
+        return cleaned
+          .split(" ")
+          .map(function (word) {
+            if (!word) return "";
+            return word.charAt(0).toUpperCase() + word.slice(1);
+          })
+          .join(" ")
+          .trim();
+      }
+
+      function extractContactOccurrences(sourceText, lead) {
+        const text = String(sourceText || "");
+        const lower = text.toLowerCase();
+        const out = [];
+
+        if (lead.email) {
+          const needle = String(lead.email).toLowerCase();
+          let idx = -1;
+          while ((idx = lower.indexOf(needle, idx + 1)) !== -1) {
+            out.push({ index: idx, length: needle.length, channel: "email" });
+          }
+        }
+
+        if (lead.phone) {
+          const targetDigits = normalizePhoneDigits(lead.phone);
+          const phoneRe = /(?:\+?\d[\d().\-\s]{7,20}\d)/g;
+          let match = null;
+          while ((match = phoneRe.exec(text)) !== null) {
+            const raw = match[0] || "";
+            const digits = normalizePhoneDigits(raw);
+            if (phoneDigitsMatch(targetDigits, digits)) {
+              out.push({ index: match.index, length: raw.length, channel: "phone" });
+            }
+          }
+        }
+
+        out.sort(function (a, b) {
+          return a.index - b.index;
+        });
+        return out;
+      }
+
+      function buildIdentityTokens(lead) {
+        const tokenSource = [lead.contactPersonName, lead.leadName, lead.company].filter(Boolean).join(" ");
+        if (!tokenSource) return [];
+
+        const stopWords = new Set([
+          "the",
+          "and",
+          "for",
+          "from",
+          "with",
+          "of",
+          "at",
+          "in",
+          "to",
+          "private",
+          "limited",
+          "ltd",
+          "pvt",
+          "llp",
+          "company",
+          "organization"
+        ]);
+
+        const tokens = tokenSource
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter(function (token) {
+            return token && token.length >= 3 && !stopWords.has(token);
+          });
+
+        return Array.from(new Set(tokens));
+      }
+
+      function hasIdentityMatchNearby(text, tokens) {
+        const sample = String(text || "").toLowerCase();
+        if (!sample || !tokens || !tokens.length) return false;
+
+        let hits = 0;
+        for (let i = 0; i < tokens.length; i += 1) {
+          if (sample.indexOf(tokens[i]) !== -1) {
+            hits += 1;
+          }
+        }
+
+        const minHits = tokens.length >= 3 ? 2 : 1;
+        return hits >= minHits;
+      }
+
+      function getWindowSnippet(text, index, length, before, after) {
+        const source = String(text || "");
+        const start = Math.max(0, (index || 0) - (before || 100));
+        const end = Math.min(source.length, (index || 0) + (length || 0) + (after || 120));
+        return trimEvidenceSnippet(source.substring(start, end), 230);
+      }
+
+      function trimEvidenceSnippet(text, maxChars) {
+        const cleaned = normalizeWhitespace(text || "");
+        if (!cleaned) return "";
+        if (cleaned.length <= (maxChars || 230)) return cleaned;
+        return cleaned.slice(0, (maxChars || 230) - 3).trim() + "...";
+      }
+
+      function normalizePhoneDigits(phone) {
+        return String(phone || "").replace(/\D/g, "");
+      }
+
+      function phoneDigitsMatch(a, b) {
+        if (!a || !b) return false;
+        if (a === b) return true;
+        const aTail = a.length >= 10 ? a.slice(-10) : a;
+        const bTail = b.length >= 10 ? b.slice(-10) : b;
+        return aTail.length >= 10 && aTail === bTail;
+      }
+
+      function hasContactInText(text, lead) {
+        const sample = String(text || "");
+        const sampleLower = sample.toLowerCase();
+        if (!sample) return false;
+
+        if (lead.email && sampleLower.indexOf(String(lead.email).toLowerCase()) !== -1) {
+          return true;
+        }
+
+        if (lead.phone) {
+          const fromLead = normalizePhoneDigits(lead.phone);
+          const phoneRe = /(?:\+?\d[\d().\-\s]{7,20}\d)/g;
+          let match = null;
+          while ((match = phoneRe.exec(sample)) !== null) {
+            const fromTextDigits = normalizePhoneDigits(match[0] || "");
+            if (phoneDigitsMatch(fromLead, fromTextDigits)) {
+              return true;
+            }
+          }
+        }
+
+        return false;
+      }
+
+      function extractRuleBasedLeads(rawText, prebuiltAnchors) {
+        const text = String(rawText || "");
+        if (!text) return [];
+
+        const anchorMap = prebuiltAnchors instanceof Map ? prebuiltAnchors : buildContactAnchors(text);
+        const leads = [];
+        const seen = new Set();
+
+        Array.from(anchorMap.values()).forEach(function (anchor, index) {
+          if (!anchor) return;
+          const email = sanitizeEmail(anchor.email || "");
+          const phone = sanitizePhone(anchor.phone || "");
+          if (!email && !phone) return;
+
+          const sig = (email ? email.toLowerCase() : "") + "|" + (normalizePhoneDigits(phone).slice(-10) || "");
+          if (seen.has(sig)) return;
+          seen.add(sig);
+
+          const evidence = normalizeWhitespace(anchor.evidence || "");
+          if (!evidence) return;
+          const lines = evidence
+            .split(/[|\n]+/)
+            .map(function (line) {
+              return normalizeWhitespace(line);
+            })
+            .filter(Boolean);
+          const person = cleanPersonName(guessContactNameFromWindow(lines)) || "";
+          const company =
+            cleanCompanyName(guessCompanyFromWindow(lines)) || cleanCompanyName(deriveCompanyFromEmail(email)) || "";
+          const designation = cleanDesignation(guessDesignationFromWindow(lines)) || "";
+          const location = normalizeWhitespace(guessLocationFromWindow(lines) || "").slice(0, 60);
+          const leadType = classifyLeadType("", designation, company, evidence);
+
+          if (!person && !company) return;
+
+          const lead = {
+            id: "rb_" + Date.now() + "_" + index + "_" + Math.random().toString(16).slice(2, 7),
+            leadName: company || person,
+            contactPersonName: person,
+            name: person,
+            designation: designation,
+            company: company,
+            email: email,
+            phone: phone,
+            leadType: leadType,
+            location: location,
+            city: location,
+            linkedinClue: "",
+            context: createPurposeContext(evidence, leadType, designation, company, evidence),
+            rawContext: evidence,
+            sourceEvidence: evidence
+          };
+
+          if (isMeaningfulLead(lead)) {
+            leads.push(lead);
+          }
+        });
+
+        return dedupeLeads(leads);
+      }
+
+      function guessContactNameFromWindow(lines) {
+        if (!Array.isArray(lines)) return "";
+
+        const explicitNamePattern =
+          /\b(?:name|contact(?:\s*person)?|attn|attention|reach(?:\s*out)?\s*to|connect(?:\s*with)?)\s*[:\-]\s*([A-Za-z][A-Za-z'.-]*(?:\s+[A-Za-z][A-Za-z'.-]*){1,3})/i;
+
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = normalizeWhitespace(lines[i]);
+          if (!line) continue;
+          const explicit = line.match(explicitNamePattern);
+          if (explicit && explicit[1]) {
+            const extracted = cleanPersonName(explicit[1]);
+            if (extracted) return extracted;
+          }
+        }
+
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = normalizeWhitespace(lines[i]);
+          if (!line) continue;
+          if (extractEmail(line) || extractPhone(line)) continue;
+          if (GENERIC_NAME_LINE_REGEX.test(line)) continue;
+
+          const segment = line.split("|")[0].split(",")[0].split(" - ")[0];
+          const candidate = cleanPersonName(segment);
+          if (candidate) return candidate;
+        }
+
+        return "";
+      }
+
+      function guessCompanyFromWindow(lines) {
+        if (!Array.isArray(lines)) return "";
+        const companyKeywords =
+          /\b(university|college|institute|school|academy|group|technologies|technology|solutions|services|careers|consult|staff|recruit|company|ltd|llp|pvt|global|edge|bridge|labs|ventures)\b/i;
+
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = normalizeWhitespace(lines[i]);
+          if (!line) continue;
+          if (extractEmail(line) || extractPhone(line)) continue;
+
+          const atMatch = line.match(/\bat\s+([^|,]{3,80})/i);
+          if (atMatch && atMatch[1]) {
+            const fromAt = cleanCompanyName(atMatch[1]);
+            if (fromAt) return fromAt;
+          }
+
+          if (companyKeywords.test(line)) {
+            const cleaned = cleanCompanyName(line);
+            if (cleaned) return cleaned;
+          }
+        }
+        return "";
+      }
+
+      function guessDesignationFromWindow(lines) {
+        if (!Array.isArray(lines)) return "";
+        const titleRegex =
+          /\b(director|manager|head|coordinator|officer|dean|professor|assistant|executive|placement|recruit|hr|talent|founder|ceo|cto|principal)\b/i;
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = normalizeWhitespace(lines[i]);
+          if (!line) continue;
+          if (extractEmail(line) || extractPhone(line)) continue;
+          if (!titleRegex.test(line)) continue;
+          const cleaned = cleanDesignation(line);
+          if (cleaned) return cleaned;
+        }
+        return "";
+      }
+
+      function guessLocationFromWindow(lines) {
+        if (!Array.isArray(lines)) return "";
+        const locationRegex =
+          /\b(delhi|new delhi|mumbai|pune|bengaluru|bangalore|hyderabad|chennai|kolkata|noida|gurgaon|gurugram|jaipur|lucknow|indore|bhopal|amritsar|dehradun|vaishali|bihar|gwalior|patna|india)\b/i;
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = normalizeWhitespace(lines[i]);
+          if (!line) continue;
+          const match = line.match(locationRegex);
+          if (match) {
+            return normalizeWhitespace(match[0]);
+          }
+        }
+        return "";
+      }
+
+      function dedupeLeads(leads) {
+        const byKey = new Map();
+        const output = [];
+
+        function score(lead) {
+          if (!lead) return 0;
+          let points = 0;
+          if (lead.email) points += 4;
+          if (lead.phone) points += 4;
+          if (lead.contactPersonName) points += 3;
+          if (lead.company) points += 3;
+          if (lead.designation) points += 2;
+          if (lead.location) points += 1;
+          if (lead.sourceEvidence) points += 2;
+          if (lead.context) points += 1;
+          return points;
+        }
+
+        (Array.isArray(leads) ? leads : []).forEach(function (lead) {
+          const normalized = normalizeLeadQualityCandidate(Object.assign({}, lead));
+          const signature = leadContactSignature(normalized);
+          const fallbackKey = [normalized.contactPersonName, normalized.company, normalized.email, normalized.phone]
+            .join("|")
+            .toLowerCase()
+            .replace(/\s+/g, " ")
+            .trim();
+          const key = signature || fallbackKey;
+          if (!key) {
+            output.push(normalized);
+            return;
+          }
+
+          if (!byKey.has(key)) {
+            byKey.set(key, output.length);
+            output.push(normalized);
+            return;
+          }
+
+          const idx = byKey.get(key);
+          const existing = output[idx];
+          output[idx] = score(normalized) > score(existing) ? normalized : existing;
+        });
+
+        return output;
+      }
+
+      function classifyLeadType(typeHint, designation, company, context) {
+        const sample = [typeHint, designation, company, context].join(" ").toLowerCase();
+
+        if (/tpo|training\s*&\s*placement|placement\s*cell|placement\s*officer|university|college|institute|campus/.test(sample)) {
+          return LEAD_TYPE.TPO;
+        }
+
+        if (/staffing|recruitment\s*agency|placement\s*agency|consultancy|manpower|talent\s*solutions|search\s*firm|headhunt/.test(sample)) {
+          return LEAD_TYPE.AGENCY;
+        }
+
+        if (/\bhr\b|human\s*resources|talent\s*acquisition|recruiter|hiring|people\s*operations/.test(sample)) {
+          return LEAD_TYPE.HR;
+        }
+
+        if (/hr/.test((typeHint || "").toLowerCase())) {
+          return LEAD_TYPE.HR;
+        }
+
+        return LEAD_TYPE.OTHER;
+      }
+
+      function badgeClass(type) {
+        if (type === LEAD_TYPE.HR) return "hr";
+        if (type === LEAD_TYPE.TPO) return "tpo";
+        if (type === LEAD_TYPE.AGENCY) return "agency";
+        return "other";
+      }
+
+      function renderTable() {
+        el.tableBody.innerHTML = "";
+
+        if (!state.leads.length) {
+          el.tableBody.innerHTML =
+            '<tr><td colspan="12" class="empty-row">No leads yet. Paste comments and click "Extract Leads".</td></tr>';
+          el.selectAllCheckbox.checked = false;
+          return;
+        }
+
+        state.leads.forEach(function (lead, index) {
+          const tr = document.createElement("tr");
+          tr.className = "row-animate";
+          tr.style.animationDelay = String(index * 0.03) + "s";
+
+          const checked = state.selectedIds.has(lead.id) ? "checked" : "";
+          const isEditing = state.editingId === lead.id;
+
+          tr.innerHTML = isEditing
+            ? editRowTemplate(lead, index, checked)
+            : normalRowTemplate(lead, index, checked);
+
+          el.tableBody.appendChild(tr);
+        });
+
+        bindTableEvents();
+        const total = state.leads.length;
+        const selected = state.selectedIds.size;
+        el.selectAllCheckbox.checked = total > 0 && selected === total;
+      }
+
+      function normalRowTemplate(lead, index, checked) {
+        return (
+          '<td><input class="row-select" data-id="' +
+          escapeHtml(lead.id) +
+          '" type="checkbox" ' +
+          checked +
+          " /></td>" +
+          "<td>" +
+          (index + 1) +
+          "</td>" +
+          "<td>" +
+          '<div class="cell-compact narrow" title="' +
+          escapeHtmlAttr(lead.leadName || "") +
+          '">' +
+          escapeHtml(lead.leadName || "") +
+          "</div>" +
+          "</td>" +
+          "<td>" +
+          '<div class="cell-compact narrow" title="' +
+          escapeHtmlAttr(lead.contactPersonName || lead.name || "") +
+          '">' +
+          escapeHtml(lead.contactPersonName || lead.name || "") +
+          "</div>" +
+          "</td>" +
+          "<td>" +
+          '<div class="cell-compact narrow" title="' +
+          escapeHtmlAttr(lead.designation || "") +
+          '">' +
+          escapeHtml(lead.designation) +
+          "</div>" +
+          "</td>" +
+          "<td>" +
+          '<div class="cell-compact wide" title="' +
+          escapeHtmlAttr(lead.company || "") +
+          '">' +
+          escapeHtml(lead.company) +
+          "</div>" +
+          "</td>" +
+          "<td>" +
+          '<div class="cell-compact" title="' +
+          escapeHtmlAttr(lead.email || "") +
+          '">' +
+          escapeHtml(lead.email || "") +
+          "</div>" +
+          "</td>" +
+          "<td>" +
+          '<div class="cell-compact narrow" title="' +
+          escapeHtmlAttr(lead.phone || "") +
+          '">' +
+          escapeHtml(lead.phone || "") +
+          "</div>" +
+          "</td>" +
+          '<td><span class="badge ' +
+          badgeClass(lead.leadType) +
+          '">' +
+          escapeHtml(lead.leadType) +
+          "</span></td>" +
+          "<td>" +
+          '<div class="cell-compact narrow" title="' +
+          escapeHtmlAttr(lead.location || lead.city || "") +
+          '">' +
+          escapeHtml(lead.location || lead.city || "") +
+          "</div>" +
+          "</td>" +
+          '<td class="context-cell" title="' +
+          escapeHtmlAttr(lead.rawContext || lead.context || "") +
+          '">' +
+          escapeHtml(lead.context || "") +
+          "</td>" +
+          '<td><div class="row-actions"><button class="btn-mini edit-row" data-id="' +
+          escapeHtml(lead.id) +
+          '">Edit</button><button class="btn-mini danger delete-row" data-id="' +
+          escapeHtml(lead.id) +
+          '">Delete</button></div></td>'
+        );
+      }
+
+      function editRowTemplate(lead, index, checked) {
+        return (
+          '<td><input class="row-select" data-id="' +
+          escapeHtml(lead.id) +
+          '" type="checkbox" ' +
+          checked +
+          " /></td>" +
+          "<td>" +
+          (index + 1) +
+          "</td>" +
+          '<td><input class="inline-input edit-field" data-field="leadName" data-id="' +
+          escapeHtml(lead.id) +
+          '" value="' +
+          escapeHtmlAttr(lead.leadName || "") +
+          '" /></td>' +
+          '<td><input class="inline-input edit-field" data-field="contactPersonName" data-id="' +
+          escapeHtml(lead.id) +
+          '" value="' +
+          escapeHtmlAttr(lead.contactPersonName || lead.name || "") +
+          '" /></td>' +
+          '<td><input class="inline-input edit-field" data-field="designation" data-id="' +
+          escapeHtml(lead.id) +
+          '" value="' +
+          escapeHtmlAttr(lead.designation) +
+          '" /></td>' +
+          '<td><input class="inline-input edit-field" data-field="company" data-id="' +
+          escapeHtml(lead.id) +
+          '" value="' +
+          escapeHtmlAttr(lead.company) +
+          '" /></td>' +
+          '<td><input class="inline-input edit-field" data-field="email" data-id="' +
+          escapeHtml(lead.id) +
+          '" value="' +
+          escapeHtmlAttr(lead.email || "") +
+          '" /></td>' +
+          '<td><input class="inline-input edit-field" data-field="phone" data-id="' +
+          escapeHtml(lead.id) +
+          '" value="' +
+          escapeHtmlAttr(lead.phone || "") +
+          '" /></td>' +
+          '<td><select class="inline-select edit-field" data-field="leadType" data-id="' +
+          escapeHtml(lead.id) +
+          '">' +
+          typeOptionsHtml(lead.leadType) +
+          "</select></td>" +
+          '<td><input class="inline-input edit-field" data-field="location" data-id="' +
+          escapeHtml(lead.id) +
+          '" value="' +
+          escapeHtmlAttr(lead.location || lead.city || "") +
+          '" /></td>' +
+          '<td><textarea class="inline-textarea edit-field" data-field="context" data-id="' +
+          escapeHtml(lead.id) +
+          '">' +
+          escapeHtml(lead.context) +
+          "</textarea></td>" +
+          '<td><div class="row-actions"><button class="btn-mini save-row" data-id="' +
+          escapeHtml(lead.id) +
+          '">Save</button><button class="btn-mini cancel-row" data-id="' +
+          escapeHtml(lead.id) +
+          '">Cancel</button></div></td>'
+        );
+      }
+
+      function typeOptionsHtml(selected) {
+        return [LEAD_TYPE.HR, LEAD_TYPE.TPO, LEAD_TYPE.AGENCY, LEAD_TYPE.OTHER]
+          .map(function (type) {
+            const isSelected = type === selected ? " selected" : "";
+            return '<option value="' + escapeHtmlAttr(type) + '"' + isSelected + ">" + escapeHtml(type) + "</option>";
+          })
+          .join("");
+      }
+
+      function bindTableEvents() {
+        const selectBoxes = el.tableBody.querySelectorAll(".row-select");
+        selectBoxes.forEach(function (box) {
+          box.addEventListener("change", function () {
+            const id = box.dataset.id;
+            if (!id) return;
+            if (box.checked) {
+              state.selectedIds.add(id);
+            } else {
+              state.selectedIds.delete(id);
+            }
+            updateStatsAndActions();
+            el.selectAllCheckbox.checked = state.leads.length > 0 && state.selectedIds.size === state.leads.length;
+          });
+        });
+
+        const editButtons = el.tableBody.querySelectorAll(".edit-row");
+        editButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.editingId = btn.dataset.id || null;
+            renderTable();
+          });
+        });
+
+        const cancelButtons = el.tableBody.querySelectorAll(".cancel-row");
+        cancelButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.editingId = null;
+            renderTable();
+          });
+        });
+
+        const saveButtons = el.tableBody.querySelectorAll(".save-row");
+        saveButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const id = btn.dataset.id;
+            if (!id) return;
+            saveRowEdits(id);
+          });
+        });
+
+        const deleteButtons = el.tableBody.querySelectorAll(".delete-row");
+        deleteButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const id = btn.dataset.id;
+            if (!id) return;
+            deleteLead(id);
+          });
+        });
+      }
+
+      function saveRowEdits(id) {
+        const lead = state.leads.find(function (l) {
+          return l.id === id;
+        });
+
+        if (!lead) {
+          return;
+        }
+
+        const fields = el.tableBody.querySelectorAll('.edit-field[data-id="' + cssEscape(id) + '"]');
+        fields.forEach(function (field) {
+          const key = field.dataset.field;
+          if (!key) return;
+          lead[key] = (field.value || "").trim();
+        });
+
+        lead.contactPersonName = cleanPersonName(lead.contactPersonName || lead.name || "") || "";
+        lead.name = lead.contactPersonName;
+        lead.company = cleanCompanyName(lead.company || "") || cleanCompanyName(deriveCompanyFromEmail(lead.email || "")) || "";
+        lead.designation = cleanDesignation(lead.designation || "");
+        lead.leadName = cleanCompanyName(lead.leadName || "") || lead.company || lead.contactPersonName || "";
+        lead.location = normalizeWhitespace(lead.location || lead.city || "").slice(0, 60);
+        lead.city = lead.location;
+        lead.email = sanitizeEmail(lead.email);
+        lead.phone = sanitizePhone(lead.phone);
+        if (!hasRequiredContactChannel(lead)) {
+          showToast("Row must have valid email or phone.", "error");
+          return;
+        }
+        lead.rawContext = normalizeWhitespace(lead.context || lead.rawContext || "");
+        lead.context = createPurposeContext(
+          lead.context,
+          lead.leadType,
+          lead.designation,
+          lead.company,
+          [lead.context, lead.linkedinClue].join(" ")
+        );
+        lead.leadType = lead.leadType || LEAD_TYPE.OTHER;
+        state.editingId = null;
+        renderTable();
+        updateStatsAndActions();
+        showToast("Lead updated.", "success");
+      }
+
+      function deleteLead(id) {
+        state.leads = state.leads.filter(function (lead) {
+          return lead.id !== id;
+        });
+        state.selectedIds.delete(id);
+
+        if (state.editingId === id) {
+          state.editingId = null;
+        }
+
+        renderTable();
+        updateStatsAndActions();
+        showToast("Lead deleted.", "success");
+      }
+
+      function clearAllLeads() {
+        if (!state.leads.length) {
+          return;
+        }
+
+        state.leads = [];
+        state.selectedIds.clear();
+        state.editingId = null;
+        renderTable();
+        updateStatsAndActions();
+        clearStatus();
+        showToast("All leads cleared.", "success");
+      }
+
+      function updateStatsAndActions() {
+        const total = state.leads.length;
+        const hr = state.leads.filter(function (lead) {
+          return lead.leadType === LEAD_TYPE.HR;
+        }).length;
+        const tpo = state.leads.filter(function (lead) {
+          return lead.leadType === LEAD_TYPE.TPO;
+        }).length;
+        const agency = state.leads.filter(function (lead) {
+          return lead.leadType === LEAD_TYPE.AGENCY;
+        }).length;
+
+        el.statTotal.textContent = String(total);
+        el.statHr.textContent = String(hr);
+        el.statTpo.textContent = String(tpo);
+        el.statAgency.textContent = String(agency);
+        el.leadCountBadge.textContent = total + (total === 1 ? " Lead" : " Leads");
+
+        const hasLeads = total > 0;
+        const hasSelected = state.selectedIds.size > 0;
+        el.copyTableBtn.disabled = !hasLeads;
+        el.exportSelectedBtn.disabled = !hasSelected;
+        el.exportAllExcelBtn.disabled = !hasLeads;
+        el.exportAllCsvBtn.disabled = !hasLeads;
+        el.clearAllBtn.disabled = !hasLeads;
+
+        if (!hasLeads) {
+          el.selectAllCheckbox.checked = false;
+        }
+      }
+
+      function runPreExportChecks(leads, label) {
+        if (!Array.isArray(leads) || !leads.length) {
+          showToast("No leads to export.", "error");
+          return false;
+        }
+
+        const report = collectLeadValidationReport(leads);
+        if (report.hardErrors.length) {
+          showStatus(
+            "Export blocked for " +
+              label +
+              ". Fix these rows first: " +
+              report.hardErrors.slice(0, 5).join(" | "),
+            true,
+            false
+          );
+          showToast("Fix invalid lead data before export.", "error");
+          return false;
+        }
+
+        if (report.warnings.length) {
+          showStatus(
+            "Quality note for " +
+              label +
+              ": " +
+              report.warnings.slice(0, 3).join(" | ") +
+              ". Export allowed.",
+            false,
+            false
+          );
+        } else {
+          clearStatus();
+        }
+
+        return true;
+      }
+
+      function collectLeadValidationReport(leads) {
+        const hardErrors = [];
+        const warnings = [];
+
+        leads.forEach(function (lead, idx) {
+          const item = normalizeLeadQualityCandidate(Object.assign({}, lead));
+          const rowNo = idx + 1;
+          const displayName = item.contactPersonName || item.leadName || "";
+          if (!displayName && !item.company) {
+            hardErrors.push("Row " + rowNo + ": missing both name and company");
+          } else if (!displayName) {
+            warnings.push("Row " + rowNo + ": contact person name missing");
+          }
+
+          if (!hasRequiredContactChannel(item)) {
+            hardErrors.push("Row " + rowNo + ": missing both email and phone");
+          }
+
+          if (item.email && !EMAIL_REGEX.test(item.email)) {
+            hardErrors.push("Row " + rowNo + ": invalid email");
+          }
+
+          if (item.phone && !isLikelyPhone(item.phone)) {
+            hardErrors.push("Row " + rowNo + ": invalid phone");
+          }
+
+          if (item.contactPersonName && isGenericIdentity(item.contactPersonName)) {
+            hardErrors.push("Row " + rowNo + ": contact person looks generic/invalid");
+          }
+
+          if (item.company && isGenericIdentity(item.company)) {
+            hardErrors.push("Row " + rowNo + ": company looks generic/invalid");
+          }
+
+          if (!item.sourceEvidence) {
+            warnings.push("Row " + rowNo + " (" + (displayName || "Unnamed") + "): source evidence missing");
+          }
+
+          if (!item.company) {
+            warnings.push("Row " + rowNo + " (" + (displayName || "Unnamed") + "): company missing");
+          }
+
+          if (!item.location) {
+            warnings.push("Row " + rowNo + " (" + (displayName || "Unnamed") + "): location missing");
+          }
+        });
+
+        return { hardErrors: hardErrors, warnings: warnings };
+      }
+
+      function isLikelyPhone(value) {
+        const text = normalizeWhitespace(value);
+        if (!text) return false;
+
+        const digits = text.replace(/\D/g, "");
+        if (digits.length < 10 || digits.length > 15) return false;
+
+        if (text.startsWith("+")) {
+          return E164_REGEX.test("+" + digits);
+        }
+        return /^[0-9().\-\s]+$/.test(text);
+      }
+
+      function getExportRows(leads) {
+        const today = formatDateForExport(new Date());
+        return leads.map(function (lead) {
+          return {
+            "Date Added": today,
+            "Lead Name": lead.leadName || lead.contactPersonName || "",
+            "Designation": lead.designation || "",
+            "Company/Institution": lead.company || "",
+            "Lead Type": lead.leadType || LEAD_TYPE.OTHER,
+            "City": lead.location || lead.city || "",
+            "LinkedIn Clue": lead.linkedinClue || "",
+            "Post Context": lead.rawContext || lead.context || "",
+            "Response Status": "Not Contacted",
+            "Stage": "New Lead",
+            "Priority": "MEDIUM",
+            "Remarks":
+              "Purpose: " +
+              (lead.context || "") +
+              "; " +
+              "Evidence Confidence: " +
+              (lead.evidenceConfidence || "low") +
+              "; " +
+              "Contact Person: " +
+              (lead.contactPersonName || "") +
+              "; Email: " +
+              (lead.email || "") +
+              "; Phone: " +
+              (lead.phone || "") +
+              "; Evidence: " +
+              compactPurpose(lead.sourceEvidence || "", 26, 150)
+          };
+        });
+      }
+
+      function exportToExcel(leads, filename) {
+        if (!leads || !leads.length) {
+          showToast("No leads to export.", "error");
+          return;
+        }
+
+        try {
+          const rows = getExportRows(leads);
+          const worksheet = XLSX.utils.json_to_sheet(rows);
+          worksheet["!cols"] = [
+            { wch: 12 },
+            { wch: 24 },
+            { wch: 22 },
+            { wch: 28 },
+            { wch: 18 },
+            { wch: 20 },
+            { wch: 22 },
+            { wch: 35 },
+            { wch: 18 },
+            { wch: 14 },
+            { wch: 12 },
+            { wch: 45 }
+          ];
+          const workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, worksheet, "Leads");
+          XLSX.writeFile(workbook, filename);
+          showToast("Excel exported successfully.", "success");
+        } catch (error) {
+          showToast("Excel export failed: " + error.message, "error");
+        }
+      }
+
+      function exportToCsv(leads, filename) {
+        if (!leads || !leads.length) {
+          showToast("No leads to export.", "error");
+          return;
+        }
+
+        try {
+          const rows = getExportRows(leads);
+          const headers = Object.keys(rows[0]);
+          const lines = [headers.join(",")];
+
+          rows.forEach(function (row) {
+            const line = headers
+              .map(function (header) {
+                const value = row[header] == null ? "" : String(row[header]);
+                return '"' + value.replace(/"/g, '""') + '"';
+              })
+              .join(",");
+            lines.push(line);
+          });
+
+          const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(link.href);
+          showToast("CSV exported successfully.", "success");
+        } catch (error) {
+          showToast("CSV export failed: " + error.message, "error");
+        }
+      }
+
+      async function copyLeadsAsTable() {
+        if (!state.leads.length) {
+          showToast("No leads to copy.", "error");
+          return;
+        }
+
+        const headers = [
+          "S.No",
+          "Lead Name",
+          "Contact Person",
+          "Designation",
+          "Company/Organization",
+          "Email",
+          "Phone Number",
+          "Lead Type",
+          "Location",
+          "Context"
+        ];
+        const lines = [headers.join("\t")];
+
+        state.leads.forEach(function (lead, index) {
+          lines.push(
+            [
+              index + 1,
+              lead.leadName || "",
+              lead.contactPersonName || "",
+              lead.designation || "",
+              lead.company || "",
+              lead.email || "",
+              lead.phone || "",
+              lead.leadType || "",
+              lead.location || lead.city || "",
+              (lead.context || "").replace(/\s+/g, " ").trim()
+            ].join("\t")
+          );
+        });
+
+        const text = lines.join("\n");
+
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("Leads copied as table.", "success");
+        } catch (_error) {
+          fallbackCopyText(text);
+          showToast("Leads copied as table.", "success");
+        }
+      }
+
+      function fallbackCopyText(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+
+      function formatDateForExport(date) {
+        const yyyy = date.getFullYear();
+        const mm = String(date.getMonth() + 1).padStart(2, "0");
+        const dd = String(date.getDate()).padStart(2, "0");
+        return yyyy + "-" + mm + "-" + dd;
+      }
+
+      function escapeHtml(text) {
+        return String(text == null ? "" : text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function escapeHtmlAttr(text) {
+        return escapeHtml(text).replace(/`/g, "&#96;");
+      }
+
+      function cssEscape(value) {
+        if (window.CSS && typeof window.CSS.escape === "function") {
+          return window.CSS.escape(value);
+        }
+        return String(value).replace(/"/g, '\\"');
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
